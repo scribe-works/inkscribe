@@ -21,6 +21,7 @@ Principles:
 import re
 import sys
 from typing import Dict, Any
+from contextlib import contextmanager
 
 from rich.console import Console
 from rich.highlighter import RegexHighlighter
@@ -150,12 +151,19 @@ class VariableHighlighter(RegexHighlighter):
 class UIManager:
     """Manages all CLI output for the application."""
 
-    def __init__(self):
+    def __init__(self, custom_theme_config: Dict | None = None):
         self._console = Console()
         # Determine if the terminal supports Unicode characters
         self._supports_unicode = self._check_unicode_support()
-        # Select the appropriate theme configuration
-        self._theme_config = THEME_CONFIG_UNICODE if self._supports_unicode else THEME_CONFIG_ASCII
+        
+        default_config = THEME_CONFIG_UNICODE if self._supports_unicode else THEME_CONFIG_ASCII
+        
+        if custom_theme_config:
+            # Here you can implement theme merging logic if needed in the future
+            self._theme_config = custom_theme_config
+        else:
+            self._theme_config = default_config
+        self._muted_themes: set[str] = set()
 
     def _check_unicode_support(self) -> bool:
         """
@@ -181,6 +189,37 @@ class UIManager:
         # For other encodings (like cp1251 in your case), assume no Unicode support
         return False
 
+    def mute(self, *themes: str) -> None:
+        """
+        Disables output for the specified themes.
+        If no themes are provided, disables ALL output.
+        """
+        if not themes:
+            # A special value for a global mute
+            self._muted_themes.add("__all__")
+        else:
+            self._muted_themes.update(themes)
+
+    def unmute(self, *themes: str) -> None:
+        """
+        Enables output for the specified themes.
+        If no themes are provided, enables ALL output.
+        """
+        if not themes:
+            self._muted_themes.clear()
+        else:
+            self._muted_themes.difference_update(themes)
+
+    @contextmanager
+    def muted(self, *themes: str):
+        """A context manager to temporarily disable console output for specific themes."""
+        original_muted = self._muted_themes.copy()
+        self.mute(*themes)
+        try:
+            yield
+        finally:
+            self._muted_themes = original_muted
+
     def _print_themed(
         self,
         message: str,
@@ -198,6 +237,9 @@ class UIManager:
                                    line color. Otherwise, only variables are
                                    highlighted with the accent color.
         """
+        if "__all__" in self._muted_themes or theme_name in self._muted_themes:
+            return
+
         if theme_name not in self._theme_config:
             self._console.print(message, **kwargs)
             return
@@ -294,23 +336,7 @@ class UIManager:
         Prints any rich-compatible renderable object to the console.
         This is the preferred way to output complex components.
         """
+        # The render method is not theme-specific, so it should only react to a global mute.
+        if "__all__" in self._muted_themes:
+            return
         self._console.print(renderable, **kwargs)
-
-
-# --- Singleton Instance ---
-# All application code should import and use this single instance.
-ui = UIManager()
-
-# --- Public API Functions (for convenience) ---
-
-success = ui.success
-error = ui.error
-warning = ui.warning
-info = ui.info
-title = ui.title
-code = ui.code
-create_table = ui.create_table
-create_panel = ui.create_panel
-create_syntax = ui.create_syntax
-create_progress = ui.create_progress
-render = ui.render
