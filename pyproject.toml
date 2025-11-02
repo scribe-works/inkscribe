@@ -1,0 +1,25 @@
+[project]
+name = "inkscribe"
+version = "0.1.0"
+description = "A powerful, theme-based UI toolkit for beautiful and consistent CLI applications."
+authors = [
+  { name="Plyanter Viktor" }
+]
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/scribe-works/inkscribe"
+keywords = ["cli", "ui", "terminal", "rich", "theming", "developer-tools"]
+requires-python = ">=3.14"
+dependencies = [
+    "rich (>=14.2.0,<15.0.0)",
+]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0.0"
+
+[tool.poetry]
+packages = [{include = "inkscribe", from = "src"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
