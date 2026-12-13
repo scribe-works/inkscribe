@@ -26,10 +26,9 @@ node_modules
 # OS generated files
 .DS_Store
 
-# Prompt Scribe specific
+# Project specific
 search_index/
 search_index_test/
 tmp/
 
 # LLM agent files
-.qwen/QWEN.md
